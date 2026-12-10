@@ -3,12 +3,12 @@ pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
-        IMAGE_NAME = "abh-app"
-        PYTHON = "C:\\Users\\student\\AppData\\Local\\Programs\\Python\\Python313\\python.exe"
+        IMAGE_NAME = "vvce-python-app"
+        DOCKER_IMAGE = "vvce-python-app:latest"
     }
 
     stages {
+
         stage('1. Checkout Code') {
             steps {
                 checkout scm
@@ -17,27 +17,54 @@ pipeline {
 
         stage('2. Application Build & Test') {
             steps {
-                bat '"%PYTHON%" --version'
+                script {
+                    bat '''
+                        echo Checking Python installation...
+                        where python
+                        python --version
+
+                        echo Installing dependencies...
+                        if exist requirements.txt (
+                            python -m pip install -r requirements.txt
+                        )
+
+                        echo Running application tests...
+                        if exist test_app.py (
+                            python -m pytest test_app.py
+                        )
+                    '''
+                }
             }
         }
 
         stage('3. Build & Tag Docker Image') {
             steps {
-                bat "docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} ."
+                bat '''
+                    docker --version
+                    docker build -t %DOCKER_IMAGE% .
+                '''
             }
         }
 
         stage('4. Push Image to Registry') {
             steps {
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
+                script {
+                    echo 'Docker image built successfully.'
+
+                    // Add Docker Hub login and push
+                    // after configuring Jenkins credentials.
+                }
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} pushed successfully."
+            echo 'Pipeline executed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
-
